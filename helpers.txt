@@ -1,1 +1,35 @@
 ./pi_calculation --nPoints 10000 --nWorkers 2
+
+timer t1
+t1.start();
+/* ---- Code region whose time is to be measured --- */
+double time_taken = t1.stop();
+
+
+1) to submit a task to a compute node:
+sbatch sumbit.sh
+
+2) check the job queue
+squeue
+squeue --user $USER
+
+3)cancel a job
+scancel jobid
+
+4) sacct for more info
+sacct 
+
+5) running interactive sessions:
+salloc --cpus-per-task=4 --time=02:00 --mem=1G --partition=slow
+srun gdb traingle_counting_parallel
+thn exit
+
+6) 
+srun --cpus-per-task=4 --time=02:00 --mem=1G --partition=slow
+
+srun --cpus-per-task=4 --time=15:00 --mem=1G --partition=slow --pty bash
+
+7) testers:
+
+python3 /scratch/assignment1/test_scripts/pi_calculation_tester.pyc --execPath=/home/nsa163/assignments/cmpt431_A1/pi_calculation_parallel
+
