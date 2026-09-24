@@ -28,16 +28,20 @@ uint get_points_in_circle(uint n, uint random_seed) {
 // each thread will store the number of circles in its own dedicated variable> no locks needed
 // thread receives n:total points, random seed, address of the var to write to
 //
-void get_points_in_circle_parallel(uint n, uint random_seed,uint& circle_count) {
-/*  circle_count = 0;
+void get_points_in_circle_parallel(uint id, uint n, uint random_seed,uint& circle_count) {
+ circle_count = 0;
   double x_coord, y_coord;
   for (uint i = 0; i < n; i++) {
     x_coord = (2.0 * get_random_coordinate(&random_seed)) - 1.0;
     y_coord = (2.0 * get_random_coordinate(&random_seed)) - 1.0;
     if ((sqr(x_coord) + sqr(y_coord)) <= 1.0)
       circle_count++;
-  }*/
-	std::cout<<"thread no."<<random_seed<<" - n:"<<n<<"- "<<"\n";
+  }
+	std::cout<<"thread seed:"<<random_seed<<"\n"<<
+  ", total numbers:"<<n<<"\n"<<
+  ", circle points:"<<circle_count<<"\n"
+  ", threadid:"<<n<<"\n"
+  ;
 }
 
 void piCalculation(uint n) {
@@ -63,16 +67,18 @@ void piCalculation(uint n) {
   }
   
   //testing thread functionality
-  for(int i=0; i<thread_count;++i){
-
+  for(uint i=0; i<thread_count;++i){
+    //i is both thread_id and threa_seed
 	  std::cout<<"test the functionality of threads.. not much\n";
-	threads[i]=std::thread(get_points_in_circle_parallel,points_per_thread,thread_random_seeds[i],std::ref(thread_circle_points[i]));
+	threads[i]=std::thread(get_points_in_circle_parallel,i,points_per_thread,thread_random_seeds[i],std::ref(thread_circle_points[i]));
 
   } 
   
   //wait on threads
   for(int i=0;i<thread_count;++i){
   	threads[i].join();
+    //print number of circle_points:
+    std::cout<<"count: "<<thread_circle_points[i]<<"\n";
   }
 
   // -------------------------------------------------------------------
