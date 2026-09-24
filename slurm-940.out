@@ -1,0 +1,3 @@
+cs-slurm01
+slurmstepd-cs-slurm01: error: execve(): /home/nsa163/assignments/assignment1/pi1.o: No such file or directory
+srun: error: cs-slurm01: task 0: Exited with exit code 2

@@ -40,16 +40,18 @@ void get_points_in_circle_parallel(uint id, uint n, uint random_seed,uint& circl
 	std::cout<<"thread seed:"<<random_seed<<"\n"<<
   ", total numbers:"<<n<<"\n"<<
   ", circle points:"<<circle_count<<"\n"
-  ", threadid:"<<n<<"\n"
+  ", threadid:"<<id<<"\n"
   ;
 }
 
 void piCalculation(uint n) {
   timer serial_timer;
+  timer parallel_timer;
   double time_taken = 0.0;
+  double parallel_time_taken=0.0;
   uint random_seed = 1;
 
-  serial_timer.start();
+  //serial_timer.start();
   // Create threads and distribute the work across T threads
   
   //Thread realted variables
@@ -58,7 +60,7 @@ void piCalculation(uint n) {
   uint thread_circle_points[thread_count]= {};
   uint thread_random_seeds[thread_count]={};
   int points_per_thread = n/thread_count;
-
+  int total_sum =0;
 
   //generate random seeds
   for(int i=0;i<thread_count;++i){
@@ -66,6 +68,9 @@ void piCalculation(uint n) {
   	thread_random_seeds[i] = i+1;
   }
   
+//start timer
+parallel_timer.start();
+
   //testing thread functionality
   for(uint i=0; i<thread_count;++i){
     //i is both thread_id and threa_seed
@@ -74,18 +79,26 @@ void piCalculation(uint n) {
 
   } 
   
-  //wait on threads
+  //wait on threads and summ all circle_points
   for(int i=0;i<thread_count;++i){
   	threads[i].join();
     //print number of circle_points:
     std::cout<<"count: "<<thread_circle_points[i]<<"\n";
+    total_sum += thread_circle_points[i];
   }
 
+  //calculate the parallel-ops pi
+  //
+  double parallel_pi_value = 4.0 * (double)total_sum/(double)n;
+  std::cout<<"parallel calculated_pie: "<<std::setprecision(VAL_PRECISION)<<parallel_pi_value<<"\n";
+parallel_time_taken = parallel_timer.stop();
+
+serial_timer.start();
   // -------------------------------------------------------------------
   uint circle_points = get_points_in_circle(n, random_seed);
   double pi_value = 4.0 * (double)circle_points / (double)n;
   // -------------------------------------------------------------------
-  time_taken = serial_timer.stop();
+ time_taken = serial_timer.stop();
 
   std::cout << "thread_id, points_generated, circle_points, time_taken\n";
   // Print the above statistics for each thread
@@ -101,6 +114,9 @@ void piCalculation(uint n) {
             << "\n";
   std::cout << "Time taken (in seconds) : " << std::setprecision(TIME_PRECISION)
             << time_taken << "\n";
+  std::cout << "Time_parallel taken (in seconds) : " << std::setprecision(TIME_PRECISION)
+            << parallel_time_taken << "\n";
+
 }
 
 int main(int argc, char *argv[]) {
