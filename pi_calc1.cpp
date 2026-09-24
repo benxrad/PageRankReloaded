@@ -1,4 +1,5 @@
 #include "core/utils.h"
+#include <functional>
 #include <iomanip>
 #include <iostream>
 #include <stdlib.h>
@@ -50,7 +51,7 @@ void piCalculation(uint n) {
   //Thread realted variables
   const int thread_count = 4;
   std::thread threads[thread_count];
-  int thread_circle_points[thread_count]= {};
+  uint thread_circle_points[thread_count]= {};
   uint thread_random_seeds[thread_count]={};
   int points_per_thread = n/thread_count;
 
@@ -65,7 +66,7 @@ void piCalculation(uint n) {
   for(int i=0; i<thread_count;++i){
 
 	  std::cout<<"test the functionality of threads.. not much\n";
-	threads[i]=std::thread(get_points_in_circle_parallel,thread_random_seeds[i],std::ref(thread_circle_points[i]));
+	threads[i]=std::thread(get_points_in_circle_parallel,points_per_thread,thread_random_seeds[i],std::ref(thread_circle_points[i]));
 
   } 
   
