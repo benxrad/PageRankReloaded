@@ -1,0 +1,1 @@
+./pi_calculation --nPoints 10000 --nWorkers 2
