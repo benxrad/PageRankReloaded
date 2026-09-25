@@ -139,7 +139,9 @@ parallel_time_taken = parallel_timer.stop();
   std::cout << "Total points in circle : "<<total_sum<<"\n";
   std::cout << "Result : "<<std::setprecision(VAL_PRECISION)<<parallel_pi_value<<"\n";
   std::cout << "Time taken (in seconds) : " << std::setprecision(TIME_PRECISION)
-          << parallel_time_taken << "\n";
+          << parallel_time_taken << "\n\n";
+
+
   
 }
 
