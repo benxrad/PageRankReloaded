@@ -23,9 +23,11 @@ inline double get_random_coordinate(uint *random_seed) {
 void get_points_in_circle_parallel(uint id, uint n, uint random_seed,uint& circle_count,
                                    double& time_taken) {
   timer t1;
-  t1.start();
   uint local_circle_count = 0;
   double x_coord, y_coord;
+  
+  t1.start();
+
   for (uint i = 0; i < n; i++) {
     // we will find the sqaure of these values, so +/- don't matter here
     x_coord = get_random_coordinate(&random_seed);
@@ -33,9 +35,9 @@ void get_points_in_circle_parallel(uint id, uint n, uint random_seed,uint& circl
     if ((sqr(x_coord) + sqr(y_coord)) <= 1.0)
       local_circle_count++;
   }
-  circle_count = local_circle_count;
   time_taken = t1.stop();
-
+  
+  circle_count = local_circle_count;
 }
 
 
@@ -67,6 +69,7 @@ void piCalculation(uint n) {
 
 
 //start timer
+
 parallel_timer.start();
 
   //testing thread functionality
