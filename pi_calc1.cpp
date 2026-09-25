@@ -12,18 +12,10 @@ uint c_const = (uint)RAND_MAX + (uint)1;
 inline double get_random_coordinate(uint *random_seed) {
   return ((double)rand_r(random_seed)) / c_const;
 }
-//this is the serial implementation
-uint get_points_in_circle(uint n, uint random_seed) {
-  uint circle_count = 0;
-  double x_coord, y_coord;
-  for (uint i = 0; i < n; i++) {
-    x_coord = (2.0 * get_random_coordinate(&random_seed)) - 1.0;
-    y_coord = (2.0 * get_random_coordinate(&random_seed)) - 1.0;
-    if ((sqr(x_coord) + sqr(y_coord)) <= 1.0)
-      circle_count++;
-  }
-  return circle_count;
-}
+
+
+
+//coordinate is between 0 and 1
 //parallel implementation of get_points_in_circle_parrallel
 // each thread will store the number of circles in its own dedicated variable> no locks needed
 // thread receives n:total points, random seed, address of the var to write to
@@ -35,8 +27,9 @@ void get_points_in_circle_parallel(uint id, uint n, uint random_seed,uint& circl
   uint local_circle_count = 0;
   double x_coord, y_coord;
   for (uint i = 0; i < n; i++) {
-    x_coord = (2.0 * get_random_coordinate(&random_seed)) - 1.0;
-    y_coord = (2.0 * get_random_coordinate(&random_seed)) - 1.0;
+    // we will find the sqaure of these values, so +/- don't matter here
+    x_coord = get_random_coordinate(&random_seed);
+    y_coord = get_random_coordinate(&random_seed);
     if ((sqr(x_coord) + sqr(y_coord)) <= 1.0)
       local_circle_count++;
   }
@@ -45,10 +38,11 @@ void get_points_in_circle_parallel(uint id, uint n, uint random_seed,uint& circl
 
 }
 
+
+
 void piCalculation(uint n) {
 
   timer parallel_timer;
-  //double time_taken = 0.0;
   double parallel_time_taken = 0.0;
   //uint random_seed = 1;
 
