@@ -1,5 +1,4 @@
 #include "core/utils.h"
-#include <functional>
 #include <iomanip>
 #include <iostream>
 #include <stdlib.h>
@@ -20,25 +19,27 @@ inline double get_random_coordinate(uint *random_seed) {
 // each thread will store the number of circles in its own dedicated variable> no locks needed
 // thread receives n:total points, random seed, address of the var to write to
 //
-void get_points_in_circle_parallel(uint n, uint random_seed,uint& circle_count,
-                                   double& time_taken) {
+void get_points_in_circle_parallel(uint n, uint random_seed, uint* circle_count,
+                                   double* time_taken) {
   timer t1;
   uint local_seed = random_seed;
   uint local_circle_count = 0;
   double x_coord, y_coord;
-  
+  uint c_const = (uint)RAND_MAX + (uint)1;
+
   t1.start();
 
   for (uint i = 0; i < n; i++) {
     // we will find the sqaure of these values, so +/- don't matter here
-    x_coord = get_random_coordinate(&local_seed);
-    y_coord = get_random_coordinate(&local_seed);
+    x_coord = ((double)rand_r(&local_seed)) / c_const;
+    y_coord = ((double)rand_r(&local_seed)) / c_const;
+    
     if ((sqr(x_coord) + sqr(y_coord)) <= 1.0)
       local_circle_count++;
   }
-  time_taken = t1.stop();
+  *time_taken = t1.stop();
   
-  circle_count = local_circle_count;
+  *circle_count = local_circle_count;
 }
 
 
@@ -76,7 +77,7 @@ parallel_timer.start();
   //testing thread functionality
   for(uint i=0; i<thread_count;++i){
     //i is both thread_id and threa_seed
-	threads[i]=std::thread(get_points_in_circle_parallel,points_per_thread,i,std::ref(thread_circle_points[i]),std::ref(thread_times[i]));
+	threads[i]=std::thread(get_points_in_circle_parallel,points_per_thread,i,&thread_circle_points[i],&thread_times[i]);
 
   } 
   
