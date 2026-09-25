@@ -104,7 +104,9 @@ int main(int argc, char* argv[]) {
   cxxopts::Options options("montecarlo",
                           "Monte Carlo pi with two producers and two consumers");
   options.add_options()("nPoints", "Number of points",
-                       cxxopts::value<uint>()->default_value("12345678"));
+                       cxxopts::value<uint>()->default_value("12345678"))
+      ("nWorkers", "Accepted for tester compatibility; always uses four workers",
+       cxxopts::value<uint>()->default_value("4"));
   uint n;
   try {
     auto arguments = options.parse(argc, argv);
