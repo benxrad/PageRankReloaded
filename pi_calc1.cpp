@@ -20,7 +20,7 @@ inline double get_random_coordinate(uint *random_seed) {
 // each thread will store the number of circles in its own dedicated variable> no locks needed
 // thread receives n:total points, random seed, address of the var to write to
 //
-void get_points_in_circle_parallel(uint id, uint n, uint random_seed,uint& circle_count,
+void get_points_in_circle_parallel(uint n, uint random_seed,uint& circle_count,
                                    double& time_taken) {
   timer t1;
   uint local_seed = random_seed;
@@ -76,7 +76,7 @@ parallel_timer.start();
   //testing thread functionality
   for(uint i=0; i<thread_count;++i){
     //i is both thread_id and threa_seed
-	threads[i]=std::thread(get_points_in_circle_parallel,i,points_per_thread,thread_random_seeds[i],std::ref(thread_circle_points[i]),std::ref(thread_times[i]));
+	threads[i]=std::thread(get_points_in_circle_parallel,points_per_thread,i,std::ref(thread_circle_points[i]),std::ref(thread_times[i]));
 
   } 
   
