@@ -90,7 +90,7 @@ parallel_timer.start();
   parallel_time_taken = parallel_timer.stop();
 
   // print the header
-  std::cout << "thread_id, points_generated, circle_points, time_taken"<<thread_count<<"\n";
+  std::cout << "thread_id, points_generated, circle_points, time_taken"<<"\n";
 
 
   // Sum the circle counts and print each thread's results.
