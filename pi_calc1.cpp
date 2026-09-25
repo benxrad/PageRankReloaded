@@ -32,30 +32,26 @@ void get_points_in_circle_parallel(uint id, uint n, uint random_seed,uint& circl
                                    double& time_taken) {
   timer t1;
   t1.start();
- circle_count = 0;
+  uint local_circle_count = 0;
   double x_coord, y_coord;
   for (uint i = 0; i < n; i++) {
     x_coord = (2.0 * get_random_coordinate(&random_seed)) - 1.0;
     y_coord = (2.0 * get_random_coordinate(&random_seed)) - 1.0;
     if ((sqr(x_coord) + sqr(y_coord)) <= 1.0)
-      circle_count++;
+      local_circle_count++;
   }
+  circle_count = local_circle_count;
   time_taken = t1.stop();
-	// std::cout<<"thread seed:"<<random_seed<<"\n"<<
-  // ", total numbers:"<<n<<"\n"<<
-  // ", circle points:"<<circle_count<<"\n"
-  // ", threadid:"<<id<<"\n"
-  // ;
+
 }
 
 void piCalculation(uint n) {
-  timer serial_timer;
+
   timer parallel_timer;
   //double time_taken = 0.0;
   double parallel_time_taken = 0.0;
   //uint random_seed = 1;
 
-  //serial_timer.start();
   // Create threads and distribute the work across T threads
   
   //Thread realted variables
@@ -64,7 +60,7 @@ void piCalculation(uint n) {
   uint thread_circle_points[thread_count]= {};
   double thread_times[thread_count] = {};
   uint thread_random_seeds[thread_count]={};
-  int points_per_thread = n/thread_count;
+  uint points_per_thread = n/thread_count;
   int total_sum =0;
 
   //generate random seeds
@@ -73,6 +69,9 @@ void piCalculation(uint n) {
   	thread_random_seeds[i] = i+1;
   }
   
+
+
+
 //start timer
 parallel_timer.start();
 
@@ -89,6 +88,9 @@ parallel_timer.start();
   }
   parallel_time_taken = parallel_timer.stop();
 
+
+
+
   // print the header
   std::cout << "thread_id, points_generated, circle_points, time_taken"<<"\n";
 
@@ -96,10 +98,6 @@ parallel_timer.start();
   // Sum the circle counts and print each thread's results.
 
   for(int i=0;i<thread_count;++i){
-    //print number of circle_points:
-    //std::cout<<"count: "<<thread_circle_points[i]<<"\n";
-
-    //print each thread's record
 
     std::cout << i << ", " << points_per_thread << ", "
     << thread_circle_points[i] << ", "
