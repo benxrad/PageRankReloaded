@@ -23,6 +23,7 @@ inline double get_random_coordinate(uint *random_seed) {
 void get_points_in_circle_parallel(uint id, uint n, uint random_seed,uint& circle_count,
                                    double& time_taken) {
   timer t1;
+  uint local_seed = random_seed;
   uint local_circle_count = 0;
   double x_coord, y_coord;
   
@@ -30,8 +31,8 @@ void get_points_in_circle_parallel(uint id, uint n, uint random_seed,uint& circl
 
   for (uint i = 0; i < n; i++) {
     // we will find the sqaure of these values, so +/- don't matter here
-    x_coord = get_random_coordinate(&random_seed);
-    y_coord = get_random_coordinate(&random_seed);
+    x_coord = get_random_coordinate(&local_seed);
+    y_coord = get_random_coordinate(&local_seed);
     if ((sqr(x_coord) + sqr(y_coord)) <= 1.0)
       local_circle_count++;
   }
