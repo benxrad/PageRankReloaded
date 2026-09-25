@@ -14,7 +14,7 @@ inline double get_random_coordinate(uint *random_seed) {
 }
 
 //global variables
-uint thread_time_stamps[4];
+double thread_time_stamps[4];
 uint circle_counts[4];
 
 
@@ -31,8 +31,8 @@ void get_points_in_circle_parallel_2(uint n, uint* id) {
 
   for (uint i = 0; i < n; i++) {
     // we will find the sqaure of these values, so +/- don't matter here
-    x_coord = get_random_coordinate(&seed);
-    y_coord = get_random_coordinate(&seed);
+    x_coord = (2.0 * get_random_coordinate(&seed)) - 1.0;
+    y_coord = (2.0 * get_random_coordinate(&seed)) - 1.0;
 
     if ((sqr(x_coord) + sqr(y_coord)) <= 1.0)
       local_circle_count++;
@@ -126,7 +126,7 @@ parallel_time_taken = parallel_timer.stop();
   for(int i=0;i<thread_count;++i){
 
     std::cout << i << ", " << points_per_thread << ", "
-    << thread_circle_points[i] << ", "
+    << circle_counts[i] << ", "
     << std::setprecision(TIME_PRECISION) << thread_time_stamps[i] << "\n";
 
     total_sum += circle_counts[i];

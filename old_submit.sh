@@ -7,4 +7,4 @@
 #SBATCH --partition=slow
 
 srun echo $SLURMD_NODENAME    # Used for debugging
-srun /home/$USER/assignments/cmpt431_A1/pi1.o --nPoints 500000007 --nWorkers 4
+srun /home/$USER/assignments/assignment1/pi_calculation --nPoints 12345678 --nWorkers 4
