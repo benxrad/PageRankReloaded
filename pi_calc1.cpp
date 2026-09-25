@@ -1,7 +1,6 @@
 #include "core/utils.h"
 #include <iomanip>
 #include <iostream>
-#include <mutex>
 #include <stdlib.h>
 #include <thread>
 
@@ -13,16 +12,15 @@ inline double get_random_coordinate(uint *random_seed) {
   return ((double)rand_r(random_seed)) / c_const;
 }
 
-
+uint thread_time_stamps[4];
 
 //coordinate is between 0 and 1
 //parallel implementation of get_points_in_circle_parrallel
-// Each thread counts locally, then adds to the shared total under a lock.
-// Per-thread counts are also stored for the statistics output.
+// Each thread counts locally and writes to its own array element.
+// The main thread sums the counts after joining all workers.
 //
 void get_points_in_circle_parallel(uint n, uint random_seed, uint* circle_count,
-                                   double* time_taken, uint* total_sum,
-                                   std::mutex* total_mutex) {
+                                   double* time_taken) {
   timer t1;
   uint local_seed = random_seed;
   uint local_circle_count = 0;
@@ -39,12 +37,11 @@ void get_points_in_circle_parallel(uint n, uint random_seed, uint* circle_count,
     if ((sqr(x_coord) + sqr(y_coord)) <= 1.0)
       local_circle_count++;
   }
+  //*time_taken = t1.stop();
+  thread_time_stamps[random_seed]=t1.stop();
+
   *circle_count = local_circle_count;
-  {
-    std::lock_guard<std::mutex> lock(*total_mutex);
-    *total_sum += local_circle_count;
-  }
-  *time_taken = t1.stop();
+
 }
 
 
@@ -55,14 +52,14 @@ void piCalculation(uint n) {
   double parallel_time_taken = 0.0;
 
   //Thread realted variables
+
   const uint thread_count = 4;
   std::thread threads[thread_count];
   uint thread_circle_points[thread_count]= {};
   double thread_times[thread_count] = {};
 
   uint points_per_thread = n/thread_count;
-  uint total_sum = 0;
-  std::mutex total_mutex;
+  int total_sum = 0;
 
 
 
@@ -75,16 +72,16 @@ parallel_timer.start();
   //testing thread functionality
   for(uint i=0; i<thread_count;++i){
     //i is both thread_id and threa_seed
-	threads[i]=std::thread(get_points_in_circle_parallel,points_per_thread,i,&thread_circle_points[i],&thread_times[i],&total_sum,&total_mutex);
+	threads[i]=std::thread(get_points_in_circle_parallel,points_per_thread,i,&thread_circle_points[i],&thread_times[i]);
 
   } 
-parallel_time_taken = parallel_timer.stop();  
+ 
   // Wait for all threads before stopping the overall timer.
   for (int i = 0; i < thread_count; ++i) {
     threads[i].join();
   }
 //  parallel_time_taken = parallel_timer.stop();
-
+parallel_time_taken = parallel_timer.stop(); 
 
 
 
@@ -92,15 +89,18 @@ parallel_time_taken = parallel_timer.stop();
   std::cout << "thread_id, points_generated, circle_points, time_taken"<<"\n";
 
 
-  // Print each thread's results. Workers have already updated the total.
+  // Sum the circle counts and print each thread's results.
 
   for(int i=0;i<thread_count;++i){
 
+    // std::cout << i << ", " << points_per_thread << ", "
+    // << thread_circle_points[i] << ", "
+    // << std::setprecision(TIME_PRECISION) << thread_times[i] << "\n";
     std::cout << i << ", " << points_per_thread << ", "
     << thread_circle_points[i] << ", "
-    << std::setprecision(TIME_PRECISION) << thread_times[i] << "\n";
+    << std::setprecision(TIME_PRECISION) << thread_time_stamps[i] << "\n";
 
-
+    total_sum += thread_circle_points[i];
   }
   
   
