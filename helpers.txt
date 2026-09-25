@@ -33,3 +33,5 @@ srun --cpus-per-task=4 --time=15:00 --mem=1G --partition=slow --pty bash
 
 python3 /scratch/assignment1/test_scripts/pi_calculation_tester.pyc --execPath=/home/nsa163/assignments/cmpt431_A1/pi_calculation_parallel
 
+python3 /scratch/assignment1/test_scripts/pi_calculation_tester.pyc --execPath=/home/nsa163/assignments/cmpt431_A1/pi1.o
+

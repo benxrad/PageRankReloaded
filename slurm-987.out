@@ -1,0 +1,12 @@
+cs-slurm01
+Number of points : 50000007
+Number of workers : 4
+thread_id, points_generated, circle_points, time_taken
+0, 12500001, 9817661, 0.33795
+1, 12500001, 9817512, 0.33781
+2, 12500001, 9818104, 0.33748
+3, 12500001, 9818844, 0.33744
+Total points generated : 50000007
+Total points in circle : 39272121
+Result : 3.14176924015231
+Time taken (in seconds) : 0.33812

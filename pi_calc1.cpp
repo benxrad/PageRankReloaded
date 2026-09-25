@@ -78,12 +78,12 @@ parallel_timer.start();
 	threads[i]=std::thread(get_points_in_circle_parallel,points_per_thread,i,&thread_circle_points[i],&thread_times[i],&total_sum,&total_mutex);
 
   } 
-  
+parallel_time_taken = parallel_timer.stop();  
   // Wait for all threads before stopping the overall timer.
   for (int i = 0; i < thread_count; ++i) {
     threads[i].join();
   }
-  parallel_time_taken = parallel_timer.stop();
+//  parallel_time_taken = parallel_timer.stop();
 
 
 
