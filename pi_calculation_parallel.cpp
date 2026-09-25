@@ -135,7 +135,7 @@ parallel_time_taken = parallel_timer.stop();
   
   //print footer
   double parallel_pi_value = 4.0 * (double)total_sum/(double)n;
-  std::cout << "Total points generated : "<<n<<"\n";
+  std::cout << "Total points generated : "<<(points_per_thread*4)<<"\n";
   std::cout << "Total points in circle : "<<total_sum<<"\n";
   std::cout << "Result : "<<std::setprecision(VAL_PRECISION)<<parallel_pi_value<<"\n";
   std::cout << "Time taken (in seconds) : " << std::setprecision(TIME_PRECISION)

@@ -6,5 +6,5 @@
 #SBATCH --mem=1G
 #SBATCH --partition=slow
 
-srun echo $SLURMD_NODENAME    # Used for debugging
+
 srun /home/$USER/assignments/cmpt431_A1/pi_calculation_parallel.o --nPoints 500000007 --nWorkers 4
