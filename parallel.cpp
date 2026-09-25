@@ -25,13 +25,14 @@ void get_points_in_circle_parallel_2(uint n, uint* id) {
   uint local_circle_count = 0;
   double x_coord, y_coord;
   uint c_const = (uint)RAND_MAX + (uint)1;
+  uint seed=*id;
 
   t1.start();
 
   for (uint i = 0; i < n; i++) {
     // we will find the sqaure of these values, so +/- don't matter here
-    x_coord = get_random_coordinate(id);
-    y_coord = get_random_coordinate(id);
+    x_coord = get_random_coordinate(&seed);
+    y_coord = get_random_coordinate(&seed);
 
     if ((sqr(x_coord) + sqr(y_coord)) <= 1.0)
       local_circle_count++;
