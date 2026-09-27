@@ -19,7 +19,7 @@ uint circle_counts[4];
 
 
 void get_points_in_circle_parallel_2(uint n, uint* id) {
-  
+
 
   timer t1;
   uint local_circle_count = 0;
@@ -66,7 +66,7 @@ at the end each thread writes its result to a refrence variable and done.
 
 void piCalculation(uint n) {
 
-  
+
 
   timer parallel_timer;
   double parallel_time_taken = 0.0;
@@ -81,10 +81,10 @@ void piCalculation(uint n) {
     id[i]=i;
   }
   /*
-  
-  std::lock_guard<std::mutex> lock(mtx); 
-    
-    counter++; 
+
+  std::lock_guard<std::mutex> lock(mtx);
+
+    counter++;
   */
 
   std::thread threads[thread_count];
@@ -106,14 +106,14 @@ parallel_timer.start();
 
 	threads[i]=std::thread(get_points_in_circle_parallel_2,points_per_thread,&id[i]);
 
-  } 
- 
+  }
+
   // Wait for all threads before stopping the overall timer.
   for (int i = 0; i < thread_count; ++i) {
     threads[i].join();
   }
 
-parallel_time_taken = parallel_timer.stop(); 
+parallel_time_taken = parallel_timer.stop();
 
 
 
@@ -131,8 +131,8 @@ parallel_time_taken = parallel_timer.stop();
 
     total_sum += circle_counts[i];
   }
-  
-  
+
+
   //print footer
   double parallel_pi_value = 4.0 * (double)total_sum/(double)n;
   std::cout << "Total points generated : "<<(points_per_thread*4)<<"\n";
@@ -142,7 +142,7 @@ parallel_time_taken = parallel_timer.stop();
           << parallel_time_taken << "\n\n";
 
 
-  
+
 }
 
 int main(int argc, char *argv[]) {
@@ -161,7 +161,7 @@ int main(int argc, char *argv[]) {
   auto cl_options = options.parse(argc, argv);
   uint n_points = cl_options["nPoints"].as<uint>();
   uint n_workers = cl_options["nWorkers"].as<uint>();
-  std::cout << std::fixed;
+  std::cout << std::defaultfloat;
   std::cout << "Number of points : " << n_points << "\n";
   std::cout << "Number of workers : " << n_workers << "\n";
 
