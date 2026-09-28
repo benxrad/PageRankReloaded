@@ -96,7 +96,7 @@ void piCalculation(uint n) {
 
   //calcualte points for each thread + consider when n not divisible by 4
   uint real_thread_n[thread_count];
-  for(int i=0;i++;++i){
+  for(int i=0;i<4;++i){
     if(i<3) real_thread_n[i]=points_per_thread;
     else real_thread_n[i]=n-(3*points_per_thread);
   }
