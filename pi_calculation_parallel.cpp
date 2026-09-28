@@ -44,22 +44,6 @@ void get_points_in_circle_parallel_2(uint n, uint* id) {
 
 }
 
-/*
-TODO: implementing a new strategy:
-
-function name: two_phase_get_points_in_circles()
-
-in phase 1 , all 4 threads work equally to generate n/4 random coordinates each
-After all threads have finished working in Phase 1, then Phase 2 starts.
-In phase 2, all 4 threads work concurrently to check how many of the random coordinates
-fall inside the circle, and to a local local_circle_count variable.
-
-at the end each thread writes its result to a refrence variable and done.
-
-
-
-*/
-
 
 
 
