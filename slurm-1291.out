@@ -1,0 +1,29 @@
+Evaluating /home/nsa163/assignments/cmpt431_A1/pi_calculation_parallel.o
+
+Executing Testcase1
+Using 4 workers
+/home/nsa163/assignments/cmpt431_A1/pi_calculation_parallel.o --nWorkers 4 --nPoints 500000007
+Testcase1 exited with exit code : 0
+Evaluating Testcase1...
+Validation successful
+EVALUATION FAILED : Computation not done using the expected number of points.500000007
+Your parallel execution time, T : 2.2411 seconds
+Expected parallel execution time, T_expected : 2.240686667 seconds
+Ideally, T should be equal to (or less than) T_expected
+Evaluation failed.
+Ensure that you do not print more data than expected and the expected output format is strictly followed
+Evaluation script exited with exit code : 0
+
+Executing Testcase2
+Using 4 workers
+/home/nsa163/assignments/cmpt431_A1/pi_calculation_parallel.o --nWorkers 4 --nPoints 2000000007
+Testcase2 exited with exit code : 0
+Evaluating Testcase2...
+Validation successful
+EVALUATION FAILED : Computation not done using the expected number of points.2000000007
+Your parallel execution time, T : 8.9588 seconds
+Expected parallel execution time, T_expected : 8.954973333 seconds
+Ideally, T should be equal to (or less than) T_expected
+Evaluation failed.
+Ensure that you do not print more data than expected and the expected output format is strictly followed
+Evaluation script exited with exit code : 0
