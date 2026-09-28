@@ -94,7 +94,12 @@ void piCalculation(uint n) {
   uint points_per_thread = n/thread_count;
   int total_sum = 0;
 
-
+  //calcualte points for each thread + consider when n not divisible by 4
+  uint real_thread_n[thread_count];
+  for(int i=0;i++;++i){
+    if(i<3) real_thread_n[i]=points_per_thread;
+    else real_thread_n[i]=n-(3*points_per_thread);
+  }
 
 
 
@@ -104,7 +109,7 @@ parallel_timer.start();
 
   for(uint i=0; i<thread_count;++i){
 
-	threads[i]=std::thread(get_points_in_circle_parallel_2,points_per_thread,&id[i]);
+	threads[i]=std::thread(get_points_in_circle_parallel_2,real_thread_n[i],&id[i]);
 
   }
 
@@ -125,7 +130,7 @@ parallel_time_taken = parallel_timer.stop();
 
   for(int i=0;i<thread_count;++i){
 
-    std::cout << i << ", " << points_per_thread << ", "
+    std::cout << i << ", " << real_thread_n[i] << ", "
     << circle_counts[i] << ", "
     << std::setprecision(TIME_PRECISION) << thread_time_stamps[i] << "\n";
 
@@ -135,7 +140,7 @@ parallel_time_taken = parallel_timer.stop();
 
   //print footer
   double parallel_pi_value = 4.0 * (double)total_sum/(double)n;
-  std::cout << "Total points generated : "<<(points_per_thread*4)<<"\n";
+  std::cout << "Total points generated : "<<n<<"\n";
   std::cout << "Total points in circle : "<<total_sum<<"\n";
   std::cout << "Result : "<<std::setprecision(VAL_PRECISION)<<parallel_pi_value<<"\n";
   std::cout << "Time taken (in seconds) : " << std::setprecision(TIME_PRECISION)
