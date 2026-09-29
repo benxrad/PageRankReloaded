@@ -11,33 +11,31 @@
 
 const uint thread_count =4;
 
+
+//-----------------------------------------------------------------------------------
 struct thread_data_edge{
   //this struct containts one edge;
   // u->v
   uintV u;
   uintV v;
-  uintE u_inDegree;
-  uintE v_outDegree;
-  
-  uintV* u_inNeighbors =(uintV*) malloc((sizeof(uintV))*u_inDegree);
-  uintV* v_outNeighbors =(uintV*) malloc((sizeof(uintV))*v_outDegree);
 
 };
 //this array of struct, contains all edges
 thread_data_edge* edges;
-
+//----------------------------------------------------------------------------------
 uintV triangle_counts[thread_count];
 double thread_time_stamps[thread_count];
 
 
-void countTriangles_parallel(short id, uintV number_edges, uintV leftover) {
+// a better memory-optimized version
+void countTriangles_parallel_new(Graph& g, short id, uintV number_edges, uintV leftover) {
   // if leftover is 0, it means total_edges%thread_count was equal to 0, so no problemo!
   // if leftover != 0 , then we have a problem, the last thread should take care
   // of these leftover edges after its regular job is done.
 
   long count = 0;
   uintE edge_index = static_cast<uintE>(id);
-    
+  
   timer t1;
   // Process number_edges entries, starting at id and stepping by thread_count.
   // each threat reads edges indexes by increments of 4 for exampple:
@@ -45,6 +43,7 @@ void countTriangles_parallel(short id, uintV number_edges, uintV leftover) {
   //thread 1 reads edges: 1,5,9,10,...
   //thread 2 reads edges: 2,6,10,14,..
   //thread 3 reads edges: 3,7,11,15,..
+
   t1.start();
   for (uintV processed = 0; processed < number_edges;
        ++processed, edge_index += thread_count) {
@@ -53,15 +52,15 @@ void countTriangles_parallel(short id, uintV number_edges, uintV leftover) {
       continue;
 
     uintE i = 0, j = 0;
-    while (i < edge.u_inDegree && j < edge.v_outDegree) {
-      if (edge.u_inNeighbors[i] == edge.v_outNeighbors[j]) {
-        if (edge.u_inNeighbors[i] != edge.u &&
-            edge.u_inNeighbors[i] != edge.v) {
+    while (i < g.vertices_[edge.u].getInDegree() && j < g.vertices_[edge.v].getOutDegree()) { //u_inNeighbors
+      if (g.vertices_[edge.u].getInNeighbor(i) == g.vertices_[edge.v].getOutNeighbor(j)) {
+        if (g.vertices_[edge.u].getInNeighbor(i) != edge.u &&
+            g.vertices_[edge.u].getInNeighbor(i) != edge.v) {
           ++count;
         }
         ++i;
         ++j;
-      } else if (edge.u_inNeighbors[i] < edge.v_outNeighbors[j]) {
+      } else if (g.vertices_[edge.u].getInNeighbor(i) < g.vertices_[edge.v].getOutNeighbor(j)) {
         ++i;
       } else {
         ++j;
@@ -70,7 +69,7 @@ void countTriangles_parallel(short id, uintV number_edges, uintV leftover) {
 
   }
 
-      //there is leftover and last thread will compute them
+      //If there is leftover then the last thread will compute them
       // with +1 increments in the edges[] array index
       if(leftover!=0 && id==(thread_count-1)){
           //leftover=1
@@ -87,20 +86,25 @@ void countTriangles_parallel(short id, uintV number_edges, uintV leftover) {
                 }
                 //run the search for this leftover edge:
                 uintE i = 0, j = 0;
-                while (i < edge.u_inDegree && j < edge.v_outDegree) {
-                  if (edge.u_inNeighbors[i] == edge.v_outNeighbors[j]) {
-                    if (edge.u_inNeighbors[i] != edge.u &&
-                        edge.u_inNeighbors[i] != edge.v) {
+
+
+
+                while (i < g.vertices_[edge.u].getInDegree() && j < g.vertices_[edge.v].getOutDegree()) {
+                  if (g.vertices_[edge.u].getInNeighbor(i) == g.vertices_[edge.v].getOutNeighbor(j)) {
+                    if (g.vertices_[edge.u].getInNeighbor(i) != edge.u &&
+                        g.vertices_[edge.u].getInNeighbor(i) != edge.v) {
                       ++count;
                     }
                     ++i;
                     ++j;
-                  } else if (edge.u_inNeighbors[i] < edge.v_outNeighbors[j]) {
+                  } else if (g.vertices_[edge.u].getInNeighbor(i) < g.vertices_[edge.v].getOutNeighbor(j)) {
                     ++i;
                   } else {
                     ++j;
                   }
                 }
+
+                
           }
       
     }
@@ -108,7 +112,6 @@ void countTriangles_parallel(short id, uintV number_edges, uintV leftover) {
       thread_time_stamps[id]=t1.stop();
       triangle_counts[id] += count;
 }
-
 
 long countTriangles(uintV *u_inNeighs, uintE u_inDegree, uintV *v_outNeighs, uintE v_outDegree,
                      uintV u, uintV v) {
@@ -135,7 +138,7 @@ long countTriangles(uintV *u_inNeighs, uintE u_inDegree, uintV *v_outNeighs, uin
   return count;
 }
 
-void triangleCountSerial(Graph &g) {
+void triangleCountParallel(Graph &g) {
   //thread related data
 
   std::thread threads[thread_count];
@@ -171,10 +174,6 @@ void triangleCountSerial(Graph &g) {
       // for each u->v
       edges[edge_counter].u = u;
       edges[edge_counter].v = v;
-      edges[edge_counter].u_inDegree= g.vertices_[u].getInDegree();
-      edges[edge_counter].v_outDegree=g.vertices_[v].getOutDegree();
-      edges[edge_counter].u_inNeighbors = g.vertices_[u].getInNeighbors();
-      edges[edge_counter].v_outNeighbors = g.vertices_[v].getOutNeighbors();
       
       ++edge_counter;
     }
@@ -200,8 +199,8 @@ void triangleCountSerial(Graph &g) {
       // if there is leftover, let the last thread handle them
       // for exmaple for 5 edges and 4 threads the sequence will look like:
       // [t0] [t1] [t2] [t3] | [t3]
-      threads[i] = std::thread(countTriangles_parallel,i,edges_per_thread,leftover);
-    
+      threads[i] = std::thread(countTriangles_parallel_new,std::ref(g),i,edges_per_thread,leftover);
+
     
   }
   //wait for all threads
@@ -210,6 +209,11 @@ void triangleCountSerial(Graph &g) {
   }
 
   double parallel_time_taken = parallel_timer.stop();
+
+  //free memory
+  free(edges);
+  edges = NULL;
+
 
   // The outNghs and inNghs for a given vertex are already sorted
   // Create threads and distribute the work across T threads
@@ -286,7 +290,7 @@ int main(int argc, char *argv[]) {
   g.readGraphFromBinary<int>(input_file_path);
   std::cout << "Created graph\n";
 
-  triangleCountSerial(g);
+  triangleCountParallel(g);
 
   return 0;
 }
