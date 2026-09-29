@@ -14,8 +14,10 @@ inline double get_random_coordinate(uint *random_seed) {
 }
 
 //global variables
-double thread_time_stamps[4];
-uint circle_counts[4];
+//Thread realted variables
+const uint thread_count = 4;
+double thread_time_stamps[thread_count];
+uint circle_counts[thread_count];
 
 
 void get_points_in_circle_parallel_2(uint n, uint* id) {
@@ -55,9 +57,7 @@ void piCalculation(uint n) {
   timer parallel_timer;
   double parallel_time_taken = 0.0;
 
-  //Thread realted variables
 
-  const uint thread_count = 4;
 
   //let's use a generic ID array thar we can use for both ID and SEED
   uint id[thread_count]; // stores the ID of each thread
@@ -78,11 +78,11 @@ void piCalculation(uint n) {
   uint points_per_thread = n/thread_count;
   int total_sum = 0;
 
-  //calcualte points for each thread + consider when n not divisible by 4
+  //calcualte points for each thread + consider when n not divisible by thread_count
   uint real_thread_n[thread_count];
-  for(int i=0;i<4;++i){
-    if(i<3) real_thread_n[i]=points_per_thread;
-    else real_thread_n[i]=n-(3*points_per_thread);
+  for(int i=0;i<thread_count;++i){
+    if(i<(thread_count-1)) real_thread_n[i]=points_per_thread;
+    else real_thread_n[i]=n-((thread_count-1)*points_per_thread);
   }
 
 
