@@ -214,24 +214,24 @@ void triangleCountSerial(Graph &g) {
   // The outNghs and inNghs for a given vertex are already sorted
   // Create threads and distribute the work across T threads
   // -------------------------------------------------------------------
-          // t1.start();
-          // // Process each edge <u,v>
-          // //std::cout<<n<<std::endl;
-          // for (uintV u = 0; u < n; u++) {
-          //   //std::cout<<"current u:"<<u<<"\n";
-          //   // For each outNeighbor v, find the intersection of inNeighbor(u) and
-          //   // outNeighbor(v)
-          //   uintE out_degree = g.vertices_[u].getOutDegree();
-          //   for (uintE i = 0; i < out_degree; i++) {
-          //     //std::cout<<g.vertices_[u].getOutNeighbor(i)<<" is outNeigh of "<<u<<"\n";
-          //     uintV v = g.vertices_[u].getOutNeighbor(i);
-          //     triangle_count += countTriangles(g.vertices_[u].getInNeighbors(),
-          //                                      g.vertices_[u].getInDegree(),
-          //                                      g.vertices_[v].getOutNeighbors(),
-          //                                      g.vertices_[v].getOutDegree(), u, v);
-          //   }
-          // }
-          // time_taken = t1.stop();
+  // t1.start();
+  // // Process each edge <u,v>
+  // //std::cout<<n<<std::endl;
+  // for (uintV u = 0; u < n; u++) {
+  //   //std::cout<<"current u:"<<u<<"\n";
+  //   // For each outNeighbor v, find the intersection of inNeighbor(u) and
+  //   // outNeighbor(v)
+  //   uintE out_degree = g.vertices_[u].getOutDegree();
+  //   for (uintE i = 0; i < out_degree; i++) {
+  //     //std::cout<<g.vertices_[u].getOutNeighbor(i)<<" is outNeigh of "<<u<<"\n";
+  //     uintV v = g.vertices_[u].getOutNeighbor(i);
+  //     triangle_count += countTriangles(g.vertices_[u].getInNeighbors(),
+  //                                      g.vertices_[u].getInDegree(),
+  //                                      g.vertices_[v].getOutNeighbors(),
+  //                                      g.vertices_[v].getOutDegree(), u, v);
+  //   }
+  // }
+  // time_taken = t1.stop();
   // -------------------------------------------------------------------
   // Here, you can just print the number of non-unique triangles counted by each
   // thread std::cout << "thread_id, triangle_count, time_taken\n"; Print the
