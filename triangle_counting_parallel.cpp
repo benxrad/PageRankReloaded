@@ -5,23 +5,23 @@
 #include <stdlib.h>
 #include <thread>
 
-long countTriangles(uintV *array1, uintE len1, uintV *array2, uintE len2,
+long countTriangles(uintV *u_inNeighs, uintE u_inDegree, uintV *v_outNeighs, uintE v_outDegree,
                      uintV u, uintV v) {
 
-  uintE i = 0, j = 0; // indexes for array1 and array2
+  uintE i = 0, j = 0; // indexes for u_inNeighs and v_outNeighs
   long count = 0;
 
   if (u == v)
     return count;
 
-  while ((i < len1) && (j < len2)) {
-    if (array1[i] == array2[j]) {
-      if ((array1[i] != u) && (array1[i] != v)) {
+  while ((i < u_inDegree) && (j < v_outDegree)) {
+    if (u_inNeighs[i] == v_outNeighs[j]) {
+      if ((u_inNeighs[i] != u) && (u_inNeighs[i] != v)) {
         count++;
       }
       i++;
       j++;
-    } else if (array1[i] < array2[j]) {
+    } else if (u_inNeighs[i] < v_outNeighs[j]) {
       i++;
     } else {
       j++;
@@ -42,11 +42,14 @@ void triangleCountSerial(Graph &g) {
   // -------------------------------------------------------------------
   t1.start();
   // Process each edge <u,v>
+  //std::cout<<n<<std::endl;
   for (uintV u = 0; u < n; u++) {
+    //std::cout<<"current u:"<<u<<"\n";
     // For each outNeighbor v, find the intersection of inNeighbor(u) and
     // outNeighbor(v)
     uintE out_degree = g.vertices_[u].getOutDegree();
     for (uintE i = 0; i < out_degree; i++) {
+      //std::cout<<g.vertices_[u].getOutNeighbor(i)<<" is outNeigh of "<<u<<"\n";
       uintV v = g.vertices_[u].getOutNeighbor(i);
       triangle_count += countTriangles(g.vertices_[u].getInNeighbors(),
                                        g.vertices_[u].getInDegree(),
