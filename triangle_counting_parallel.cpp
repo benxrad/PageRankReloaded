@@ -4,6 +4,7 @@
 #include <iostream>
 #include <stdlib.h>
 #include <thread>
+#include <thread>
 
 long countTriangles(uintV *u_inNeighs, uintE u_inDegree, uintV *v_outNeighs, uintE v_outDegree,
                      uintV u, uintV v) {
@@ -31,6 +32,7 @@ long countTriangles(uintV *u_inNeighs, uintE u_inDegree, uintV *v_outNeighs, uin
 }
 
 void triangleCountSerial(Graph &g) {
+  std::thread threads[4];
   uintV n = g.n_;
   long triangle_count = 0;
   double time_taken = 0.0;
