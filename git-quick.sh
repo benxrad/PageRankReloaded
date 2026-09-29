@@ -1,1 +1,5 @@
-git add -A && git commit -m "yeah" 
+git add .
+sleep 2
+
+git commit -m "sfu serv commit."
+
