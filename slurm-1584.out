@@ -1,0 +1,12 @@
+Number of points : 500000007
+Number of workers : 4
+thread_id, points_generated, circle_points, time_taken
+0, 125000001, 98173809, 2.2388
+1, 125000001, 98173836, 2.2347
+2, 125000001, 98174210, 2.2344
+3, 125000004, 98174157, 2.2346
+Total points generated : 500000007
+Total points in circle : 392696012
+Result : 3.141568052018
+Time taken (in seconds) : 2.239
+

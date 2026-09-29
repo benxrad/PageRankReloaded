@@ -1,0 +1,3 @@
+cs-slurm01
+srun: error: cs-slurm01: task 0: Out Of Memory
+slurmstepd-cs-slurm01: error: Detected 1 oom_kill event in StepId=1661.1. Some of the step tasks have been OOM Killed.

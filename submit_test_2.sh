@@ -3,8 +3,8 @@
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=4
 #SBATCH --time=02:00
-#SBATCH --mem=2G
+#SBATCH --mem=3G
 #SBATCH --partition=slow
 
 srun echo $SLURMD_NODENAME    # Used for debugging
-srun /home/$USER/assignments/cmpt431_A1/pi2.o --nPoints 500000007 --nWorkers 4
+srun ./triangle_counting_parallel.o --nWorkers 4 --inputFile /scratch/input_graphs/lj

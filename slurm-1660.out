@@ -1,0 +1,8 @@
+srun: error: CPU binding outside of job step allocation, allocated CPUs are: 0x00F0.
+srun: error: Task launch for StepId=1660.0 failed on node cs-slurm01: Unable to satisfy cpu bind request
+srun: error: Application launch failed: Unable to satisfy cpu bind request
+srun: Job step aborted
+srun: error: CPU binding outside of job step allocation, allocated CPUs are: 0x00F0.
+srun: error: Task launch for StepId=1660.1 failed on node cs-slurm01: Unable to satisfy cpu bind request
+srun: error: Application launch failed: Unable to satisfy cpu bind request
+srun: Job step aborted

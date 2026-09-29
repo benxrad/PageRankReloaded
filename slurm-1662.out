@@ -1,0 +1,13 @@
+cs-slurm01
+Number of workers : 4
+Reading graph
+Created graph
+thread_id, triangle_count, time_taken
+0, 170740553, 15.800431
+1, 170801647, 15.800422
+2, 170765435, 15.800359
+3, 170726251, 15.799494
+Number of triangles : 683033886
+Number of unique triangles : 227677962
+Time taken (in seconds) : 15.801206
+
