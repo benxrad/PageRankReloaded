@@ -1,5 +1,3 @@
-make USE_INT=1 page_rank
 
-sleep(1)
 
-./page_rank --nWorkers 4 --nIterations 3 --inputFile ./testGraphConverted
+g++ -std=c++14 -O3 -pthread -DUSE_INT -o page_rank_parallel.o page_rank_parallel.cpp
