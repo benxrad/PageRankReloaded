@@ -28,11 +28,15 @@ CustomBarrier my_barrier(4);
 std::mutex common_lock;
 // store PRs
 PageRankType ranks[thread_count];
+// times
+double thread_time_stamps[thread_count];
 
 void pageRankParallel_worker(Graph& g, uintV n, PageRankType* pr_curr,
    PageRankType* pr_next, uint leftovers, int id){
 
-//do work
+  const uintV tid = static_cast<uintV>(id);
+  const uintV start = tid * n + (tid < leftovers ? tid : leftovers);
+  const uintV end = start + n + (tid < leftovers ? 1 : 0);
 
   // Push based pagerank
   timer t1;
@@ -43,7 +47,7 @@ void pageRankParallel_worker(Graph& g, uintV n, PageRankType* pr_curr,
   t1.start();
   //-----------------------------------
     //Phase 1
-    for (uintV u = 0; u < n; u++) {
+    for (uintV u = start; u < end; u++) {
                 uintE out_degree = g.vertices_[u].getOutDegree();
                 for (uintE i = 0; i < out_degree; i++) {
                   uintV v = g.vertices_[u].getOutNeighbor(i); // find all outgoing neighs of u
@@ -58,25 +62,18 @@ void pageRankParallel_worker(Graph& g, uintV n, PageRankType* pr_curr,
     my_barrier.wait();
             // phase 2
             // accumulate and set pr_curr
-            for (uintV v = 0; v < n; v++) { //for each vertices calculate the PR !
-              
-              
-              // {
-              // std::lock_guard<std::mutex> lock(common_lock);
-              //}
+            for (uintV v = start; v < end; v++) {
               pr_next[v] = PAGE_RANK(pr_next[v]);
               // reset pr_curr for the next iteration
               pr_curr[v] = pr_next[v];
               local_sum+=pr_curr[v];
               pr_next[v] = 0.0;
-                   
-
-
             }
   //-----------------------------------
   
-  ranks[id] = local_sum;
-  time_taken = t1.stop();
+  //ranks[id] = local_sum;
+  
+  thread_time_stamps[id] = t1.stop();
 
 }
 
@@ -110,6 +107,8 @@ void pageRankParallel(Graph &g, int max_iters) {
   // 0, 0.12
   // 1, 0.12
 
+  timer parallel_timer;
+  parallel_timer.start();
   for (int iter = 0; iter < max_iters; iter++) { // do it for several iterations !
     // for each vertex 'u', process all its outNeighbors 'v'
     // u wants to tell its current PR to all its outgoing Neighs
@@ -128,13 +127,17 @@ void pageRankParallel(Graph &g, int max_iters) {
     }
 
   }
-  //DELETE ME
-  int time_taken =0;
 
-
-  PageRankType sum_of_page_ranks = 0; // after we are done, add all page ranks
+  double time_taken = parallel_timer.stop();
+  PageRankType sum_of_page_ranks = 0;
   for (uintV u = 0; u < n; u++) {
     sum_of_page_ranks += pr_curr[u];
+  }
+  std::cout << std::fixed << std::setprecision(8);
+  
+  std::cout << "thread_id, time_taken\n";
+  for (uint id = 0; id < thread_count; ++id) {
+    std::cout << id << ", " << thread_time_stamps[id] << "\n";
   }
   std::cout << "Sum of page rank : " << sum_of_page_ranks << "\n";
   std::cout << "Time taken (in seconds) : " << time_taken << "\n";
@@ -230,7 +233,7 @@ int main(int argc, char *argv[]) {
   std::cout << "Reading graph\n";
   g.readGraphFromBinary<int>(input_file_path);
   std::cout << "Created graph\n";
-  pageRankSerial(g, max_iterations);
+  pageRankParallel(g, max_iterations);
 
   return 0;
 }
