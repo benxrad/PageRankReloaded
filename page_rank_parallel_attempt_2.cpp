@@ -33,7 +33,7 @@ PageRankType *pr_next; // stores the pr_curr of all vertices
 float time_stamps[thread_count];
 bool DAMPING_FLAG = false; // use this to add damping only once per iteration.
 
-void pageRankParallel(int id, Graph &g, uintV points_per_thread, uintV start, int max_iters, uintV n)
+void pageRankParallel(int id, Graph &g, uintV points_per_thread, uintV start, int max_iters, uintV n, PageRankType **local_next)
 {
     // three phases:
     // phase1: use a local variable to set the PR for outgoing neighbors
@@ -77,6 +77,8 @@ void runParallel(Graph &g, int max_iters)
     pr_curr = new PageRankType[n];
     pr_next = new PageRankType[n];
 
+    PageRankType **local_next[thread_count][n];
+
     for (uintV i = 0; i < n; i++)
     {
         pr_curr[i] = INIT_PAGE_RANK;
@@ -99,7 +101,7 @@ void runParallel(Graph &g, int max_iters)
         {
             points = leftovers + points_per_thread;
         }
-        threads[i] = std::thread(pageRankParallel, i, std::ref(g), points, (i * points_per_thread), max_iters, n);
+        threads[i] = std::thread(pageRankParallel, i, std::ref(g), points, (i * points_per_thread), max_iters, n, std::ref(local_next));
     }
     for (std::thread &thread : threads)
     {
