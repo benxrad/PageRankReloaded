@@ -32,7 +32,7 @@ PageRankType ranks[thread_count];
 double thread_time_stamps[thread_count];
 
 void pageRankParallel_worker(Graph& g, uintV n, PageRankType* pr_curr,
-   PageRankType* pr_next, uint leftovers, int id){
+   PageRankType* pr_next, uint leftovers, int id, int max_iters){
 
   const uintV tid = static_cast<uintV>(id);
   const uintV start = tid * n + (tid < leftovers ? tid : leftovers);
@@ -40,11 +40,10 @@ void pageRankParallel_worker(Graph& g, uintV n, PageRankType* pr_curr,
 
   // Push based pagerank
   timer t1;
-  double time_taken = 0.0;
-  PageRankType local_sum=0;
   // Create threads and distribute the work across T threads
   // -------------------------------------------------------------------
   t1.start();
+  for (int iter = 0; iter < max_iters; ++iter) {
   //-----------------------------------
     //Phase 1
     for (uintV u = start; u < end; u++) {
@@ -66,12 +65,13 @@ void pageRankParallel_worker(Graph& g, uintV n, PageRankType* pr_curr,
               pr_next[v] = PAGE_RANK(pr_next[v]);
               // reset pr_curr for the next iteration
               pr_curr[v] = pr_next[v];
-              local_sum+=pr_curr[v];
               pr_next[v] = 0.0;
             }
+    // Finish all updates before reading ranks in the next iteration.
+    my_barrier.wait();
+  }
   //-----------------------------------
   
-  //ranks[id] = local_sum;
   
   thread_time_stamps[id] = t1.stop();
 
@@ -109,23 +109,13 @@ void pageRankParallel(Graph &g, int max_iters) {
 
   timer parallel_timer;
   parallel_timer.start();
-  for (int iter = 0; iter < max_iters; iter++) { // do it for several iterations !
-    // for each vertex 'u', process all its outNeighbors 'v'
-    // u wants to tell its current PR to all its outgoing Neighs
-
-    // run threads for iters
-    // run all threads:
-    for(int i=0;i<thread_count;++i){
-      threads[i] = std::thread(pageRankParallel_worker, std::ref(g), vertices_per_thread, 
-      std::ref(pr_curr), std::ref(pr_next), leftover,i);
-
-    }
-    
-    //join threads
-    for (std::thread &thread : threads) {
-      thread.join();
-    }
-
+  for (uint i = 0; i < thread_count; ++i) {
+    threads[i] = std::thread(pageRankParallel_worker, std::ref(g),
+                            vertices_per_thread, pr_curr, pr_next,
+                            leftover, i, max_iters);
+  }
+  for (std::thread &thread : threads) {
+    thread.join();
   }
 
   double time_taken = parallel_timer.stop();
@@ -237,3 +227,4 @@ int main(int argc, char *argv[]) {
 
   return 0;
 }
+
