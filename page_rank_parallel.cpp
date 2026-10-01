@@ -28,9 +28,13 @@ CustomBarrier phase3_barrier(4);
 
 std::mutex common_lock;
 PageRankType *pr_curr; // stores the pr_curr of all vertices
-PageRankType *pr_next; // stores the pr_curr of all vertices
+PageRankType *pr_next; // not needed --
 //PageRankType **local_next;
 
+
+// I found that using a struct to keep local ranks prevents false sharing
+// Instead of pr_next, I use a 2D array with size [thread_count] * [n]
+// Each
 struct local_ranks_struct{
     int thread_id;
     PageRankType* ranks;
@@ -61,9 +65,10 @@ void pageRankParallel(int id, Graph &g, uintV points_per_thread, uintV start, in
                 continue;
             }
             // we want to announce u's PR to all outgoing neighbors
-            const PageRankType contribution = pr_curr[u] / out_degree;
+            
             for (uintE i = 0; i < out_degree; i++)
             {
+                PageRankType contribution = pr_curr[u] / out_degree;
                 uintV v = g.vertices_[u].getOutNeighbor(i);
                 thread_local_ranks[id].ranks[v] += contribution;
                 // std::lock_guard<std::mutex> guard(common_lock);
@@ -84,7 +89,7 @@ void pageRankParallel(int id, Graph &g, uintV points_per_thread, uintV start, in
             // std::lock_guard<std::mutex> guard(common_lock);
             pr_curr[u] = PAGE_RANK(total);
             //pr_next[u] = 0.0;
-        } // end phase3
+        } // end phase2
         phase2_barrier.wait();
     }
     time_stamps[id] = parallel_time.stop();
