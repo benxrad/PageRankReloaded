@@ -163,7 +163,7 @@ void runParallel(Graph &g, int max_iters)
         std::cout << id << ", " << time_stamps[id] << "\n";
     }
     std::cout << "Sum of page rank : " << sum_of_page_ranks << "\n";
-    std::cout << "Time taken (in seconds) : " << time_taken << "\n";
+    std::cout << "Time taken (in seconds) : " << time_taken;
     delete[] pr_curr;
     delete[] pr_next;
     for (int i = 0; i < thread_count; ++i)
