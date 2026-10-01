@@ -20,10 +20,10 @@ typedef float PageRankType;
 // addd acontribution without losing updates from other threads.
 void addRankAtomically(std::atomic<PageRankType> &rank, PageRankType contribution)
 {
-    PageRankType old_rank = rank.load(std::memory_order_relaxed);
+  PageRankType old_rank = rank.load(std::memory_order_relaxed);
     while (true)
     {
-        const PageRankType new_rank = old_rank + contribution;
+    const PageRankType new_rank = old_rank + contribution;
         if (rank.compare_exchange_weak(old_rank, new_rank,
                                       std::memory_order_relaxed,
                                       std::memory_order_relaxed))
