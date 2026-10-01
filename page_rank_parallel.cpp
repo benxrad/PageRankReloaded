@@ -68,10 +68,10 @@ void pageRankParallel(int id, Graph &g, uintV points_per_thread, uintV start, in
                 // PageRankType contribution = pr_curr[u] / out_degree;
                 // uintV v = g.vertices_[u].getOutNeighbor(i);
                 // //thread_local_ranks[id].ranks[v] += contribution;
-
+            PageRankType contribution = pr_curr[u] / out_degree;
             for (uintE i = 0; i < out_degree; i++)
             {
-                PageRankType contribution = pr_curr[u] / out_degree;
+                
                 uintV v = g.vertices_[u].getOutNeighbor(i);
                 //thread_local_ranks[id].ranks[v] += contribution;
 
