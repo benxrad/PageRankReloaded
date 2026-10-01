@@ -28,7 +28,7 @@ CustomBarrier phase3_barrier(4);
 
 std::mutex common_lock;
 PageRankType *pr_curr; // stores the pr_curr of all vertices
-PageRankType *pr_next; // not needed --
+PageRankType *pr_next; // stores the ptr_next
 //PageRankType **local_next;
 
 
@@ -65,30 +65,45 @@ void pageRankParallel(int id, Graph &g, uintV points_per_thread, uintV start, in
                 continue;
             }
             // we want to announce u's PR to all outgoing neighbors
-            
+                // PageRankType contribution = pr_curr[u] / out_degree;
+                // uintV v = g.vertices_[u].getOutNeighbor(i);
+                // //thread_local_ranks[id].ranks[v] += contribution;
+
             for (uintE i = 0; i < out_degree; i++)
             {
                 PageRankType contribution = pr_curr[u] / out_degree;
                 uintV v = g.vertices_[u].getOutNeighbor(i);
-                thread_local_ranks[id].ranks[v] += contribution;
-                // std::lock_guard<std::mutex> guard(common_lock);
-                // pr_next[v] += (pr_curr[u] / out_degree);
+                //thread_local_ranks[id].ranks[v] += contribution;
+
+                std::lock_guard<std::mutex> guard(common_lock);
+                pr_next[v] += contribution;
             }
         } // end phase 1
         phase1_barrier.wait();
 
         // start phase 2: compute the page ranks.
+        // Don't need a lock here bcuz we writing to independent mem addresses
+        // ..
         for (uintV u = start; u < (points_per_thread + start); ++u)
         {
             // accumulate all values for u: accross all threads:
-            PageRankType total=0;
-            for(int i=0;i<thread_count;++i){
-                total += thread_local_ranks[i].ranks[u];
-                thread_local_ranks[i].ranks[u] = 0;
-            }
-            // std::lock_guard<std::mutex> guard(common_lock);
-            pr_curr[u] = PAGE_RANK(total);
-            //pr_next[u] = 0.0;
+            //----------------------------------------
+            // PageRankType total=0;
+            // for(int i=0;i<thread_count;++i){
+            //     total += thread_local_ranks[i].ranks[u];
+            //     thread_local_ranks[i].ranks[u] = 0;
+            // }
+
+
+            // pr_next[u] = total;
+
+            // pr_curr[u] = PAGE_RANK(total);
+            //----------------------------------------
+            pr_next[u] = PAGE_RANK(pr_next[u]);
+            pr_curr[u] = pr_next[u];
+            pr_next[u] = 0.0;
+
+
         } // end phase2
         phase2_barrier.wait();
     }
@@ -298,3 +313,4 @@ int main(int argc, char *argv[])
 
     return 0;
 }
+
