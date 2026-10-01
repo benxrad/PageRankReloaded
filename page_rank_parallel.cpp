@@ -29,18 +29,17 @@ CustomBarrier phase3_barrier(4);
 std::mutex common_lock;
 PageRankType *pr_curr; // stores the pr_curr of all vertices
 PageRankType *pr_next; // stores the ptr_next
-//PageRankType **local_next;
-
+// PageRankType **local_next;
 
 // I found that using a struct to keep local ranks prevents false sharing
 // Instead of pr_next, I use a 2D array with size [thread_count] * [n]
 // Each
-struct local_ranks_struct{
+struct local_ranks_struct
+{
     int thread_id;
-    PageRankType* ranks;
+    PageRankType *ranks;
 };
-local_ranks_struct* thread_local_ranks;
-
+local_ranks_struct *thread_local_ranks;
 
 float time_stamps[thread_count];
 bool DAMPING_FLAG = false; // use this to add damping only once per iteration.
@@ -50,7 +49,6 @@ void pageRankParallel(int id, Graph &g, uintV points_per_thread, uintV start, in
     // three phases:
     // phase1: use a local variable to set the PR for outgoing neighbors
     // phase2: update the pr_curr with values from across 4 threads
-
 
     timer parallel_time;
 
@@ -65,18 +63,20 @@ void pageRankParallel(int id, Graph &g, uintV points_per_thread, uintV start, in
                 continue;
             }
             // we want to announce u's PR to all outgoing neighbors
-                // PageRankType contribution = pr_curr[u] / out_degree;
-                // uintV v = g.vertices_[u].getOutNeighbor(i);
-                // //thread_local_ranks[id].ranks[v] += contribution;
-            PageRankType contribution = pr_curr[u] / out_degree;
+            // PageRankType contribution = pr_curr[u] / out_degree;
+            // uintV v = g.vertices_[u].getOutNeighbor(i);
+            // //thread_local_ranks[id].ranks[v] += contribution;
+            
             for (uintE i = 0; i < out_degree; i++)
             {
+                PageRankType contribution = pr_curr[u] / out_degree;
                 
                 uintV v = g.vertices_[u].getOutNeighbor(i);
-                //thread_local_ranks[id].ranks[v] += contribution;
+                thread_local_ranks[id].ranks[v] += contribution;
+                // thread_local_ranks[id].ranks[v] += contribution;
 
-                std::lock_guard<std::mutex> guard(common_lock);
-                pr_next[v] += contribution;
+                // std::lock_guard<std::mutex> guard(common_lock);
+                // pr_next[v] += contribution;
             }
         } // end phase 1
         phase1_barrier.wait();
@@ -88,21 +88,23 @@ void pageRankParallel(int id, Graph &g, uintV points_per_thread, uintV start, in
         {
             // accumulate all values for u: accross all threads:
             //----------------------------------------
-            // PageRankType total=0;
-            // for(int i=0;i<thread_count;++i){
-            //     total += thread_local_ranks[i].ranks[u];
-            //     thread_local_ranks[i].ranks[u] = 0;
-            // }
+            PageRankType total = 0;
+            for (int i = 0; i < thread_count; ++i)
+            {
+                total += thread_local_ranks[i].ranks[u];
+                thread_local_ranks[i].ranks[u] = 0;
+            }
 
-
-            // pr_next[u] = total;
-
-            // pr_curr[u] = PAGE_RANK(total);
-            //----------------------------------------
+            pr_next[u] = total;
             pr_next[u] = PAGE_RANK(pr_next[u]);
+
             pr_curr[u] = pr_next[u];
             pr_next[u] = 0.0;
-
+            //----------------------------------------
+            // pr_next[u] = PAGE_RANK(pr_next[u]);
+            // pr_curr[u] = pr_next[u];
+            // pr_next[u] = 0.0;
+            //----------------------------------------
 
         } // end phase2
         phase2_barrier.wait();
@@ -116,28 +118,29 @@ void runParallel(Graph &g, int max_iters)
     std::thread threads[thread_count];
     pr_curr = new PageRankType[n];
     pr_next = new PageRankType[n];
-    
-    //malloc
-    // local_next = (PageRankType**) malloc(sizeof(PageRankType*)*thread_count);
-    // for(int i=0;i<thread_count;++i){
-    //     local_next[thread_count] = (PageRankType*) malloc(sizeof(PageRankType)*n);
-    //     for(int j=0;j<n;++j){
-    //         local_next[i][j] =0;
+
+    // malloc
+    //  local_next = (PageRankType**) malloc(sizeof(PageRankType*)*thread_count);
+    //  for(int i=0;i<thread_count;++i){
+    //      local_next[thread_count] = (PageRankType*) malloc(sizeof(PageRankType)*n);
+    //      for(int j=0;j<n;++j){
+    //          local_next[i][j] =0;
 
     //     }
     // }
 
     // Allocate per-thread ranks; freed at the end of runParallel.
-    thread_local_ranks = (local_ranks_struct*) malloc(sizeof(local_ranks_struct)*thread_count);
+    thread_local_ranks = (local_ranks_struct *)malloc(sizeof(local_ranks_struct) * thread_count);
     if (thread_local_ranks == nullptr)
     {
         std::cerr << "Memory allocation failed for thread_local_ranks (requested "
                   << sizeof(local_ranks_struct) * thread_count << " bytes)\n";
         exit(EXIT_FAILURE);
     }
-    for(int i=0;i<thread_count;++i){
-        thread_local_ranks[i].thread_id=i;
-        thread_local_ranks[i].ranks = (PageRankType*) malloc(sizeof(PageRankType)*n);
+    for (int i = 0; i < thread_count; ++i)
+    {
+        thread_local_ranks[i].thread_id = i;
+        thread_local_ranks[i].ranks = (PageRankType *)malloc(sizeof(PageRankType) * n);
         if (thread_local_ranks[i].ranks == nullptr && n != 0)
         {
             std::cerr << "Memory allocation failed for ranks of thread " << i
@@ -149,7 +152,8 @@ void runParallel(Graph &g, int max_iters)
             free(thread_local_ranks);
             exit(EXIT_FAILURE);
         }
-        for(int j=0;j<n;++j){
+        for (int j = 0; j < n; ++j)
+        {
             thread_local_ranks[i].ranks[j] = 0;
         }
     }
@@ -313,4 +317,3 @@ int main(int argc, char *argv[])
 
     return 0;
 }
-
