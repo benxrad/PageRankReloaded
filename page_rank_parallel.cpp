@@ -56,6 +56,10 @@ void pageRankParallel(int id, Graph &g, uintV points_per_thread, uintV start, in
         for (uintV u = start; u < (points_per_thread + start); ++u)
         {
             uintE out_degree = g.vertices_[u].getOutDegree();
+            if (out_degree == 0)
+            {
+                continue;
+            }
             // we want to announce u's PR to all outgoing neighbors
             const PageRankType contribution = pr_curr[u] / out_degree;
             for (uintE i = 0; i < out_degree; i++)
