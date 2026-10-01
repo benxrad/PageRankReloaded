@@ -105,9 +105,26 @@ void runParallel(Graph &g, int max_iters)
 
     // Allocate per-thread ranks; freed at the end of runParallel.
     thread_local_ranks = (local_ranks_struct*) malloc(sizeof(local_ranks_struct)*thread_count);
+    if (thread_local_ranks == nullptr)
+    {
+        std::cerr << "Memory allocation failed for thread_local_ranks (requested "
+                  << sizeof(local_ranks_struct) * thread_count << " bytes)\n";
+        exit(EXIT_FAILURE);
+    }
     for(int i=0;i<thread_count;++i){
         thread_local_ranks[i].thread_id=i;
         thread_local_ranks[i].ranks = (PageRankType*) malloc(sizeof(PageRankType)*n);
+        if (thread_local_ranks[i].ranks == nullptr && n != 0)
+        {
+            std::cerr << "Memory allocation failed for ranks of thread " << i
+                      << " (requested " << sizeof(PageRankType) * n << " bytes)\n";
+            for (int j = 0; j < i; ++j)
+            {
+                free(thread_local_ranks[j].ranks);
+            }
+            free(thread_local_ranks);
+            exit(EXIT_FAILURE);
+        }
         for(int j=0;j<n;++j){
             thread_local_ranks[i].ranks[j] = 0;
         }
