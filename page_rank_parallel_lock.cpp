@@ -60,6 +60,8 @@ void pageRankParallel(int id, Graph &g, uintV points_per_thread, uintV start, in
     // phase1: use a local variable to set the PR for outgoing neighbors
     // phase2: update the pr_curr with values from across 4 threads
 
+
+    
     timer parallel_time;
 
     parallel_time.start();
