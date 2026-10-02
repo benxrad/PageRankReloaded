@@ -31,6 +31,7 @@ void pageRankSerial(Graph &g, int max_iters) {
       std::max<size_t>(1, n / num_threads + (n % num_threads != 0));
   std::array<std::mutex, num_threads> range_locks;
   std::array<std::thread, num_threads> threads;
+  std::array<double, num_threads> thread_times{};
   CustomBarrier barrier(num_threads);
 
   PageRankType *pr_curr = new PageRankType[n];
@@ -49,6 +50,8 @@ void pageRankSerial(Graph &g, int max_iters) {
   t1.start();
   for (size_t id = 0; id < num_threads; id++) {
     threads[id] = std::thread([&, id] {
+      timer thread_timer;
+      thread_timer.start();
       const uintV begin = std::min<size_t>(id * range_size, n);
       const uintV end = std::min<size_t>((id + 1) * range_size, n);
       for (int iter = 0; iter < max_iters; iter++) {
@@ -72,6 +75,7 @@ void pageRankSerial(Graph &g, int max_iters) {
         // Make the new ranks and cleared accumulators ready for all threads.
         barrier.wait();
       }
+      thread_times[id] = thread_timer.stop();
     });
   }
   for (auto &thread : threads) {
@@ -79,12 +83,12 @@ void pageRankSerial(Graph &g, int max_iters) {
   }
   time_taken = t1.stop();
   // -------------------------------------------------------------------
-  // std::cout << "thread_id, time_taken\n";
-  // Print the above statistics for each thread
-  // Example output for 2 threads:
-  // thread_id, time_taken
-  // 0, 0.12
-  // 1, 0.12
+  const auto previous_precision = std::cout.precision();
+  std::cout << std::setprecision(8);
+  std::cout << "thread_id, time_taken\n";
+  for (size_t id = 0; id < num_threads; id++) {
+    std::cout << id << ", " << thread_times[id] << "\n";
+  }
 
   PageRankType sum_of_page_ranks = 0;
   for (uintV u = 0; u < n; u++) {
@@ -92,6 +96,7 @@ void pageRankSerial(Graph &g, int max_iters) {
   }
   std::cout << "Sum of page rank : " << sum_of_page_ranks << "\n";
   std::cout << "Time taken (in seconds) : " << time_taken << "\n";
+  std::cout << std::setprecision(previous_precision);
   delete[] pr_curr;
   delete[] pr_next;
 }
