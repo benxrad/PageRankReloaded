@@ -210,16 +210,20 @@ void runParallel(Graph &g, int max_iters)
         }
     }
 
-    for (int i = 0; i < thread_count; ++i)
-    {
-        auto start = range_per_thread[i][0];
-        auto end = range_per_thread[i][1];
 
-        std::cerr << "Thread " << i
-                  << ": [" << start << ", " << end << "]"
-                  << ", vertices = " << (end >= start ? end - start + 1 : 0)
-                  << '\n';
-    }
+    
+    // for (int i = 0; i < thread_count; ++i)
+    // {
+    //     auto start = range_per_thread[i][0];
+    //     auto end = range_per_thread[i][1];
+
+    //     std::cerr << "Thread " << i
+    //               << ": [" << start << ", " << end << "]"
+    //               << ", vertices = " << (end >= start ? end - start + 1 : 0)
+    //               << '\n';
+    // }
+
+
 
     // now the ranges are in order
 
