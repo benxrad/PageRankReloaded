@@ -29,8 +29,8 @@ CustomBarrier phase2_barrier(4);
 CustomBarrier phase3_barrier(4);
 
 
+std::array<std::mutex, 16> locks;
 
-std::mutex common_lock;
 PageRankType *pr_curr; // stores the pr_curr of all vertices
 PageRankType *pr_next; // stores the ptr_next
 // PageRankType **local_next;
@@ -66,7 +66,7 @@ int get_thread_id_from_range(const std::vector<std::vector<uintV>>& ranges, uint
 //lock_flags[v]
 
 void pageRankParallel(int id, Graph &g, uintV points_per_thread, uintV start, int max_iters, uintV n,
-                      const std::vector<unsigned char> &lock_flags, std::array<std::mutex, 16> &locks)
+                      const std::vector<unsigned char> &lock_flags)
 {
     // three phases:
     // phase1: use a local variable to set the PR for outgoing neighbors
@@ -163,7 +163,7 @@ void runParallel(Graph &g, int max_iters)
 
     //shared lock index
     // 16 situations, for example: 1010: threads 3 and 1 acquire locks
-    std::array<std::mutex, 16> locks;
+
 
     std::vector<std::vector<uintV>> ranges(thread_count,std::vector<uintV>(2,0));
     for (uintV i = 0; i < thread_count; ++i)
@@ -251,7 +251,7 @@ void runParallel(Graph &g, int max_iters)
         {
             points = leftovers + points_per_thread;
         }
-        threads[i] = std::thread(pageRankParallel, i, std::ref(g), points, (i * points_per_thread), max_iters, n, std::cref(lock_flags), std::ref(locks));
+        threads[i] = std::thread(pageRankParallel, i, std::ref(g), points, (i * points_per_thread), max_iters, n, std::cref(lock_flags));
     }
     for (std::thread &thread : threads)
     {
