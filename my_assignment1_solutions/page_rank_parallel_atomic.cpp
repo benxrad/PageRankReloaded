@@ -1,134 +1,193 @@
 #include "core/graph.h"
 #include "core/utils.h"
-#include <atomic>
 #include <iomanip>
 #include <iostream>
+#include <stdlib.h>
 #include <thread>
-#include <vector>
+#include <cmath>
+#include <atomic>
 
 #ifdef USE_INT
 #define INIT_PAGE_RANK 100000
-#define PAGE_RANK(x) (15000 + (5 * (x)) / 6)
+#define EPSILON 1000
+#define PAGE_RANK(x) (15000 + (5 * x) / 6)
+#define CHANGE_IN_PAGE_RANK(x, y) std::abs(x - y)
 typedef int64_t PageRankType;
 #else
 #define INIT_PAGE_RANK 1.0
+#define EPSILON 0.01
 #define DAMPING 0.85
-#define PAGE_RANK(x) (1 - DAMPING + DAMPING * (x))
+#define PAGE_RANK(x) (1 - DAMPING + DAMPING * x)
+#define CHANGE_IN_PAGE_RANK(x, y) std::fabs(x - y)
 typedef float PageRankType;
 #endif
 
-// addd acontribution without losing updates from other threads.
-void addRankAtomically(std::atomic<PageRankType> &rank, PageRankType contribution)
-{
-  PageRankType old_rank = rank.load(std::memory_order_relaxed);
-    while (true)
-    {
-    const PageRankType new_rank = old_rank + contribution;
-        if (rank.compare_exchange_weak(old_rank, new_rank,
-                                      std::memory_order_relaxed,
-                                      std::memory_order_relaxed))
-        {
-            return; // addition succeedd --> return
-        }
-        // A failed attempt updateold_rank to the current value.
-        //recaculate the sum and retry (weak CAS can also fail spuriously).
-    }
-}
+// globals
+const int thread_count = 4;
+CustomBarrier phase1_barrier(4);
+CustomBarrier phase2_barrier(4);
+PageRankType *pr_curr;
+std::atomic<PageRankType> *pr_next;
+float time_stamps[thread_count];
 
-//Each worker owns verticesin start, end, but can contribute to any vertex.
-void pageRankParallel(uint id, Graph &g, uintV start, uintV end,
-                      uint max_iters, PageRankType *pr_curr,
-                      std::atomic<PageRankType> *pr_next,
-                      CustomBarrier &barrier, double *time_stamps)
+void pageRankParallel(int id, Graph &g, uintV points_per_thread, uintV start, int max_iters)
 {
-    timer worker_time;
-    worker_time.start();
-    for (uint iter = 0; iter < max_iters; ++iter)
+    timer parallel_time;
+    parallel_time.start();
+    const uintV end = start + points_per_thread;
+    for (int iter = 0; iter < max_iters; ++iter)
     {
-        //phase1: send each vertex contribution to its outgoing neighbors.
         for (uintV u = start; u < end; ++u)
         {
             const uintE out_degree = g.vertices_[u].getOutDegree();
             if (out_degree == 0)
-            {
                 continue;
-            }
             const PageRankType contribution = pr_curr[u] / out_degree;
             for (uintE i = 0; i < out_degree; ++i)
             {
                 const uintV v = g.vertices_[u].getOutNeighbor(i);
-                addRankAtomically(pr_next[v], contribution);
+                PageRankType expected = pr_next[v].load(std::memory_order_relaxed);
+                // Failed exchanges refresh expected; retry with the updated sum.
+                while (!pr_next[v].compare_exchange_weak(
+                    expected, expected + contribution, std::memory_order_relaxed))
+                {
+                }
             }
         }
-        // All contributions must be complete before reading the next ranks.
-        barrier.wait();
-        // Phase 2: only the owning worker updates and resets each vertex.
+        phase1_barrier.wait();
+
+        // The barriers separate accumulation from updating and resetting ranks.
         for (uintV u = start; u < end; ++u)
         {
-            const PageRankType total = pr_next[u].load(std::memory_order_relaxed);
-            pr_curr[u] = PAGE_RANK(total);
+            pr_curr[u] = PAGE_RANK(pr_next[u].load(std::memory_order_relaxed));
             pr_next[u].store(0, std::memory_order_relaxed);
         }
-        // Publish current ranks and finish resets before the next iteration.
-        barrier.wait();
+        phase2_barrier.wait();
     }
-    time_stamps[id] = worker_time.stop();
+    time_stamps[id] = parallel_time.stop();
 }
 
-void runParallel(Graph &g, uint max_iters, uint n_workers)
+void runParallel(Graph &g, int max_iters)
 {
-    const uintV n = g.n_;
-    // These arrays are freed with delete[] at the end of this function.
-    // Current ranks are read-only during phase 1; next ranks receive shared adds.
-    PageRankType *pr_curr = new PageRankType[n];
-    std::atomic<PageRankType> *pr_next = new std::atomic<PageRankType>[n];
-    for (uintV u = 0; u < n; ++u)
-    {
-        pr_curr[u] = INIT_PAGE_RANK;
-        pr_next[u].store(0, std::memory_order_relaxed);
-    }
-    //The barriers synchronize phases, so individual atomic updates can use
-    // relaxed ordering. CustomBarrier itself is the provided synchronization tool.
-    CustomBarrier barrier(n_workers);
-    std::vector<double> time_stamps(n_workers, 0);
-    std::vector<std::thread> threads(n_workers);
+    uintV n = g.n_;
+    std::thread threads[thread_count];
+    pr_curr = new PageRankType[n];
+    pr_next = new std::atomic<PageRankType>[n];
 
-    timer total_time;
-    // Create threads and distribute the work across T threads.
-    // -------------------------------------------------------------------
-    total_time.start();
-    for (uint id = 0; id < n_workers; ++id)
+    // Push based pagerank
+    timer t1;
+    double time_taken = 0.0;
+    uintV points_per_thread = n / thread_count;
+    uintV leftovers = n - (thread_count * points_per_thread);
+    uintV points;
+
+    for (uintV i = 0; i < n; i++)
     {
-        // Divide vertices into contiguous ranges, including any remainder.
-        // Use 64-bit multiplication to avoid overflowing on large graphs.
-        const uint64_t vertex_count = n;
-        const uintV start = vertex_count * id / n_workers;
-        const uintV end = vertex_count * (id + 1) / n_workers;
-        threads[id] = std::thread(pageRankParallel, id, std::ref(g), start, end,
-                                  max_iters, pr_curr, pr_next,
-                                  std::ref(barrier), time_stamps.data());
+        pr_curr[i] = INIT_PAGE_RANK;
+        pr_next[i].store(0, std::memory_order_relaxed);
     }
-    for (uint id = 0; id < n_workers; ++id)
-    {
-        threads[id].join();
-    }
-    const double time_taken = total_time.stop();
+
+
+    // Create threads and distribute the work across T threads
     // -------------------------------------------------------------------
+    t1.start();
+    for (uint i = 0; i < thread_count; ++i)
+    {
+        points = points_per_thread;
+        if (i == (thread_count - 1) && leftovers != 0)
+        {
+            points = leftovers + points_per_thread;
+        }
+        threads[i] = std::thread(pageRankParallel, i, std::ref(g), points, (i * points_per_thread), max_iters);
+    }
+    for (std::thread &thread : threads)
+    {
+        thread.join();
+    }
+    time_taken = t1.stop();
+    // -------------------------------------------------------------------
+    // std::cout << "thread_id, time_taken\n";
+    // Print the above statistics for each thread
+    // Example output for 2 threads:
+    // thread_id, time_taken
+    // 0, 0.12
+    // 1, 0.12
 
     PageRankType sum_of_page_ranks = 0;
-    for (uintV u = 0; u < n; ++u)
+    for (uintV u = 0; u < n; u++)
     {
         sum_of_page_ranks += pr_curr[u];
     }
-
     std::cout << std::fixed << std::setprecision(8);
+
     std::cout << "thread_id, time_taken\n";
-    for (uint id = 0; id < n_workers; ++id)
+    for (uint id = 0; id < thread_count; ++id)
     {
         std::cout << id << ", " << time_stamps[id] << "\n";
     }
     std::cout << "Sum of page rank : " << sum_of_page_ranks << "\n";
     std::cout << "Time taken (in seconds) : " << time_taken;
+    delete[] pr_curr;
+    delete[] pr_next;
+
+}
+
+void pageRankSerial(Graph &g, int max_iters)
+{
+    uintV n = g.n_;
+
+    PageRankType *pr_curr = new PageRankType[n];
+    PageRankType *pr_next = new PageRankType[n];
+
+    for (uintV i = 0; i < n; i++)
+    {
+        pr_curr[i] = INIT_PAGE_RANK;
+        pr_next[i] = 0.0;
+    }
+
+    // Push based pagerank
+    timer t1;
+    double time_taken = 0.0;
+    // Create threads and distribute the work across T threads
+    // -------------------------------------------------------------------
+    t1.start();
+    for (int iter = 0; iter < max_iters; iter++)
+    {
+        // for each vertex 'u', process all its outNeighbors 'v'
+        for (uintV u = 0; u < n; u++)
+        {
+            uintE out_degree = g.vertices_[u].getOutDegree();
+            for (uintE i = 0; i < out_degree; i++)
+            {
+                uintV v = g.vertices_[u].getOutNeighbor(i);
+                pr_next[v] += (pr_curr[u] / out_degree);
+            }
+        }
+        for (uintV v = 0; v < n; v++)
+        {
+            pr_next[v] = PAGE_RANK(pr_next[v]);
+
+            // reset pr_curr for the next iteration
+            pr_curr[v] = pr_next[v];
+            pr_next[v] = 0.0;
+        }
+    }
+    time_taken = t1.stop();
+    // -------------------------------------------------------------------
+    // std::cout << "thread_id, time_taken\n";
+    // Print the above statistics for each thread
+    // Example output for 2 threads:
+    // thread_id, time_taken
+    // 0, 0.12
+    // 1, 0.12
+
+    PageRankType sum_of_page_ranks = 0;
+    for (uintV u = 0; u < n; u++)
+    {
+        sum_of_page_ranks += pr_curr[u];
+    }
+    std::cout << "Sum of page rank : " << sum_of_page_ranks << "\n";
+    std::cout << "Time taken (in seconds) : " << time_taken << "\n";
     delete[] pr_curr;
     delete[] pr_next;
 }
@@ -167,7 +226,7 @@ int main(int argc, char *argv[])
     std::cout << "Reading graph\n";
     g.readGraphFromBinary<int>(input_file_path);
     std::cout << "Created graph\n";
-    runParallel(g, max_iterations, n_workers);
+    runParallel(g, max_iterations);
 
     return 0;
 }

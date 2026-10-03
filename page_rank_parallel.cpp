@@ -4,6 +4,8 @@
 #include <iostream>
 #include <stdlib.h>
 #include <thread>
+#include <cmath>
+#include <array>
 
 #ifdef USE_INT
 #define INIT_PAGE_RANK 100000
@@ -26,7 +28,9 @@ CustomBarrier phase1_barrier(4);
 CustomBarrier phase2_barrier(4);
 CustomBarrier phase3_barrier(4);
 
-std::mutex common_lock;
+
+std::array<std::mutex, 16> locks;
+
 PageRankType *pr_curr; // stores the pr_curr of all vertices
 PageRankType *pr_next; // stores the ptr_next
 // PageRankType **local_next;
@@ -44,7 +48,25 @@ local_ranks_struct *thread_local_ranks;
 float time_stamps[thread_count];
 bool DAMPING_FLAG = false; // use this to add damping only once per iteration.
 
-void pageRankParallel(int id, Graph &g, uintV points_per_thread, uintV start, int max_iters, uintV n)
+
+
+// get_thread_id_from_range(ranges[], in_neighbor){return thread_id}
+
+int get_thread_id_from_range(const std::vector<std::vector<uintV>>& ranges, uintV node){
+
+    for(int i=0;i<thread_count;++i){
+      if( (node)>=ranges[i][0] && (node)<=ranges[i][1]){
+        return i;
+      }
+    }
+    return -1; //error
+}
+
+
+//lock_flags[v]
+
+void pageRankParallel(int id, Graph &g, uintV points_per_thread, uintV start, int max_iters, uintV n,
+                      const std::vector<unsigned char> &lock_flags)
 {
     // three phases:
     // phase1: use a local variable to set the PR for outgoing neighbors
@@ -76,11 +98,19 @@ void pageRankParallel(int id, Graph &g, uintV points_per_thread, uintV start, in
                 PageRankType contribution = pr_curr[u] / out_degree;
 
                 uintV v = g.vertices_[u].getOutNeighbor(i);
-                thread_local_ranks[id].ranks[v] += contribution;
-                // thread_local_ranks[id].ranks[v] += contribution;
+                //thread_local_ranks[id].ranks[v] += contribution;
 
-                // std::lock_guard<std::mutex> guard(common_lock);
-                // pr_next[v] += contribution;
+                const unsigned char flag = lock_flags[v];
+                if ((flag & (flag - 1)) != 0)
+                {
+                    std::lock_guard<std::mutex> guard(locks[flag]);
+                    pr_next[v] += contribution;
+                }
+                else
+                {
+                    pr_next[v] += contribution;
+                }
+
             }
         } // end phase 1
         phase1_barrier.wait();
@@ -92,14 +122,15 @@ void pageRankParallel(int id, Graph &g, uintV points_per_thread, uintV start, in
         {
             // accumulate all values for u: accross all threads:
             //----------------------------------------
-            PageRankType total = 0;
-            for (int i = 0; i < thread_count; ++i)
-            {
-                total += thread_local_ranks[i].ranks[u];
-                thread_local_ranks[i].ranks[u] = 0;
-            }
+            // PageRankType total = 0;
+            // for (int i = 0; i < thread_count; ++i)
+            // {
+            //     total += thread_local_ranks[i].ranks[u];
+            //     thread_local_ranks[i].ranks[u] = 0;
+            // }
 
-            pr_next[u] = total;
+            // pr_next[u] = total;
+            //---------------------------------------
             pr_next[u] = PAGE_RANK(pr_next[u]);
 
             pr_curr[u] = pr_next[u];
@@ -123,15 +154,56 @@ void runParallel(Graph &g, int max_iters)
     pr_curr = new PageRankType[n];
     pr_next = new PageRankType[n];
 
-    // malloc
-    //  local_next = (PageRankType**) malloc(sizeof(PageRankType*)*thread_count);
-    //  for(int i=0;i<thread_count;++i){
-    //      local_next[thread_count] = (PageRankType*) malloc(sizeof(PageRankType)*n);
-    //      for(int j=0;j<n;++j){
-    //          local_next[i][j] =0;
+    // Push based pagerank
+    timer t1;
+    double time_taken = 0.0;
+    uintV points_per_thread = n / thread_count;
+    uintV leftovers = n - (thread_count * points_per_thread);
+    uintV points;
 
-    //     }
-    // }
+    //shared lock index
+    // 16 situations, for example: 1010: threads 3 and 1 acquire locks
+
+
+    std::vector<std::vector<uintV>> ranges(thread_count,std::vector<uintV>(2,0));
+    for (uintV i = 0; i < thread_count; ++i)
+    {
+        ranges[i][0] = i * points_per_thread;
+        ranges[i][1] = (i == thread_count - 1) ? (n-1) : ((i + 1) * points_per_thread-1);
+    }
+    //locks
+    
+    std::vector<unsigned char> lock_flags(n,0);
+    for(uintV v=0;v<n;++v){
+      uintV in_count = g.vertices_[v].getInDegree();
+      unsigned char temp_flag =0;
+      std::vector<bool> temp_thread_flags (thread_count, 0);
+
+
+      if(in_count==0) continue;
+
+      for(uintV i=0;i<in_count;++i){
+        //t3
+        uintV in_neighbor = g.vertices_[v].getInNeighbor(i);
+        
+        // int get_thread_id_from_range(const std::vector<std::vector<uintV>>& ranges, uintV node)
+        if(get_thread_id_from_range(ranges,in_neighbor)!=-1)
+        {
+          temp_thread_flags[get_thread_id_from_range(ranges,in_neighbor)] = 1;
+        }
+
+      }
+      // now make the flag value, for example 15 means all 4 threads need to acquire lock
+      //was here
+    for(int i=0;i<thread_count;++i){
+      if(temp_thread_flags[i]){
+        temp_flag += std::pow(2,i);
+      }
+    }
+    lock_flags[v] = temp_flag;
+
+    }
+
 
     // Allocate per-thread ranks; freed at the end of runParallel.
     thread_local_ranks = (local_ranks_struct *)malloc(sizeof(local_ranks_struct) * thread_count);
@@ -168,12 +240,7 @@ void runParallel(Graph &g, int max_iters)
         pr_next[i] = 0;
     }
 
-    // Push based pagerank
-    timer t1;
-    double time_taken = 0.0;
-    uintV points_per_thread = n / thread_count;
-    uintV leftovers = n - (thread_count * points_per_thread);
-    uintV points;
+
     // Create threads and distribute the work across T threads
     // -------------------------------------------------------------------
     t1.start();
@@ -184,7 +251,7 @@ void runParallel(Graph &g, int max_iters)
         {
             points = leftovers + points_per_thread;
         }
-        threads[i] = std::thread(pageRankParallel, i, std::ref(g), points, (i * points_per_thread), max_iters, n);
+        threads[i] = std::thread(pageRankParallel, i, std::ref(g), points, (i * points_per_thread), max_iters, n, std::cref(lock_flags));
     }
     for (std::thread &thread : threads)
     {
