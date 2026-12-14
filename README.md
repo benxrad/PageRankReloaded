@@ -1,2 +1,2 @@
-# cmpt431_A1
-a1
+# Distributed PageRank Algorithm Implementation
+Will post more details on this...
